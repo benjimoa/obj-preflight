@@ -213,3 +213,18 @@ test('scores and reduction targets are bounded by the selected budget',()=>{
   assert.equal(budgetScore(16000,8000),50);
   assert.equal(budgetScore(5,8000),100);
 });
+test('oversized PNG dimensions are rejected before decoding',async()=>{
+  const io=load('io','IO');
+  for(const [width,height] of [[16385,1],[1,16385],[8000,4001]]){
+    const b=Buffer.alloc(45);
+    b.set([137,80,78,71,13,10,26,10]);
+    b.writeUInt32BE(13,8);
+    b.write('IHDR',12,'ascii');
+    b.writeUInt32BE(width,16);
+    b.writeUInt32BE(height,20);
+    b.write('IDAT',37,'ascii');
+    await assert.rejects(io.image(new Blob([b])),{
+      message:'Texture limit is 32 megapixels and 16,384 pixels per side.'
+    },`${width} × ${height}`);
+  }
+});
